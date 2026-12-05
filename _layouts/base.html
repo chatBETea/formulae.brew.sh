@@ -1,227 +1,88 @@
----
-algolia:
-  apiKey: e3369d62b2366b374c54b2c5a2835a00
-  indexName: brew_all
-  appId: D9HG3G8GS4
-  container: '#search-container'
----
-{% assign t = site.data.locales[page.lang][page.lang] -%}
 <!DOCTYPE html>
-<html {% if page.direction == "rtl" %}dir="rtl" {% endif %}lang="{{ page.lang | default: "en" }}">
-  <head>
-    <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none';
-                    connect-src https://{{ layout.algolia.appId }}-dsn.algolia.net https://{{ layout.algolia.appId }}-1.algolianet.com https://{{ layout.algolia.appId }}-2.algolianet.com https://{{ layout.algolia.appId }}-3.algolianet.com;
-                    font-src data: https://fonts.gstatic.com;
-                    img-src 'self' https://avatars2.githubusercontent.com https://avatars.githubusercontent.com https://brew.sh https://github.com;
-                    object-src 'none';
-                    form-action 'self';
-                    {% comment %}
-                      We could remove the 'unsafe-inline' by externalizing
-                      the JavaScript and the end of the page.
-                    {% endcomment %}
-                    script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com {%if site.url == "http://localhost:4000" %}'unsafe-eval'{%endif%};
-                    style-src 'self' 'unsafe-inline' https://brew.sh https://cdnjs.cloudflare.com;
-                    {%comment%}
-                      This is a nice to have but requires changes in
-                      libraries we use. We can periodically enable this
-                      after updating libraries to see if they support it.
-                    {%endcomment%}
-                    {%comment%}require-trusted-types-for 'script';{%endcomment%}">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    {% if page.title -%}
-      <title>{{ site.title }}: {{ page.title }}</title>
-    {% elsif t.subtitle -%}
-      {% if page.url == "/" or page.direction == "rtl" -%}
-        <title>{{ site.title }}: {{ t.subtitle }}</title>
-      {% else -%}
-        <title>{{ site.title }}: {{ t.subtitle }}</title>
-      {% endif -%}
-    {% else -%}
-      <title>{{ site.title }}</title>
-    {% endif -%}
-    {% comment -%}
-      The `jekyll-seo-tag` plugin uses self-closing tags (for
-      XHTML compatibility) and, while it's still valid for an HTML5 DOCTYPE,
-      this leads to many `info` notices when running the HTML through a
-      validator. There's no way for us to control this behavior in the plugin,
-      so our only option is to capture the plugin output and naively remove the
-      trailing slash at the end of self-closing tags.
-    {% endcomment -%}
-    {% capture plugin_output -%}
-      {% seo title=false -%}
-    {% endcapture -%}
-    {{ plugin_output | replace: " />", ">" | replace: "/>", ">" }}
-    <meta name="viewport" content="width=device-width">
-    <link rel="icon" href="https://brew.sh/assets/img/favicon.ico" sizes="48x48">
-    <link rel="icon" href="https://brew.sh/assets/img/homebrew.svg" sizes="any" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="https://brew.sh/assets/img/apple-touch-icon.png">
-    <link rel="stylesheet" href="https://brew.sh/assets/css/style.css" type="text/css" media="screen">
-    <link rel="preconnect" href="https://{{ layout.algolia.appId }}-dsn.algolia.net" crossorigin>
-    {% if site.url == "http://localhost:4000" -%}
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/tota11y/0.1.6/tota11y.min.js" crossorigin="anonymous" async></script>
-    {% endif -%}
-    {% if site.data.locales and page.lang -%}
-      {% assign locales = site.data.locales | sort -%}
-      {% for locale in locales -%}
-        {% assign lang = locale[0] -%}
-        {% if lang == "en" -%}
-          <link rel="alternate" hreflang="en" href="{% if site.url %}{{ site.url }}{% else %}/{% endif %}">
-          <link rel="alternate" hreflang="x-default" href="{% if site.url %}{{ site.url }}{% else %}/{% endif %}">
-        {% else -%}
-          <link rel="alternate" hreflang="{{ lang }}" href="{{ lang | prepend: '/' | prepend: site.url }}">
-        {% endif -%}
-      {% endfor -%}
-    {% endif -%}
-    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/docsearch-css/3.9.0/style.min.css" integrity="sha512-sIgq4M6w/5zPkFzkEpaTuKtZnko/4fsTWj/4XcsVLfpj5q68YkybfOxxLidjo5yZ16dsidABSz4RaapCvzbntQ==" crossorigin="anonymous" referrerpolicy="no-referrer" as="style" media="screen" onload="this.onload=null;this.rel='stylesheet'">
-    {% if page.url == "/" -%}
-      {% for rel_me_url in site.link_rel_me_urls -%}
-        <link href="{{rel_me_url}}" rel="me">
-      {% endfor -%}
-    {% endif -%}
-  </head>
-  <body>
-    <div id="wrap">
-      <header id="header"{% if page.header-class %} class="{{ page.header-class }}"{% endif %}>
-        <div id="brand">
-          {% if page.logo -%}
-            <img alt="{{ page.title }} logo" src="{{ page.logo | relative_url }}" width="128" height="128">
-          {% elsif site.logo -%}
-            <img alt="{{ site.title }} logo" src="{{ site.logo | relative_url }}" width="128" height="128">
-          {% else -%}
-            <img alt="Homebrew logo" src="https://brew.sh/assets/img/homebrew.svg" width="128" height="128">
-          {% endif -%}
-          <h1><a href="{{ site.baseurl }}/">{{ site.title }}</a></h1>
-        </div>
-        {% if t.subtitle -%}
-          <p id="subtitle"><strong>{{ t.subtitle }}</strong></p>
-        {% endif -%}
-        {% if t.pagecontent.install.supported -%}
-          <p class="support-note header-support">{{ t.pagecontent.install.supported }}</p>
-        {% endif -%}
-        <div id="header-controls">
-          <div id="search-container"></div>
-
-          {% if page.lang -%}
-            {% if t.pagecontent.language -%}
-              {% assign language_text = t.pagecontent.language -%}
-            {% else -%}
-              {% assign language_text = site.data.locales.en.en.pagecontent.language -%}
-            {% endif -%}
-            <label class="hidden" for="language">{{ language_text }}</label>
-            <select id="language" name="language" title="{{ language_text }}" aria-label="{{ language_text }}" onchange="loadLanguage(this.options[this.selectedIndex].value)">
-              {% for locale in locales -%}
-                {% assign lang = locale[0] -%}
-                {% assign locale_name = locale[1][lang].locale_name -%}
-                {% if page.lang == lang -%}
-                  <option value="{{ lang }}" selected="selected">{{ locale_name }}</option>
-                {% else -%}
-                  <option value="{{ lang }}">{{ locale_name }}</option>
-                {% endif -%}
-              {% endfor -%}
-            </select>
-          {% endif -%}
-        </div>
-        </header>
-
-      <main> 
-        {% comment -%}
-          This is primarily intended to remove the trailing slash from the
-          self-closing `img` tags that result from rendered Markdown text.
-        {% endcomment -%}
-        {% capture rendered_content -%}
-          {{ content }}
-        {% endcapture -%}
-        {{ rendered_content | replace: " />", ">" | replace: "/>", ">" -}}
-      </main>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- seo -%}
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #1b1b1f;
+      --muted: #5f6368;
+      --border: #e2e4e9;
+      --accent: #2d5bd7;
+      --code-bg: #f5f6f8;
+      --maxw: 54rem;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #16171a;
+        --fg: #e8e8ea;
+        --muted: #a0a4ad;
+        --border: #2d2f35;
+        --accent: #8fa9f3;
+        --code-bg: #1f2126;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #16171a;
+      --fg: #e8e8ea;
+      --muted: #a0a4ad;
+      --border: #2d2f35;
+      --accent: #8fa9f3;
+      --code-bg: #1f2126;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 2rem 1rem 4rem; }
+    a { color: var(--accent); }
+    header.site {
+      border-bottom: 1px solid var(--border);
+    }
+    header.site .wrap { padding: 1rem; display: flex; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
+    header.site a.brand { font-weight: 650; color: var(--fg); text-decoration: none; }
+    header.site nav { margin-left: auto; display: flex; gap: 1rem; }
+    h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .5rem; letter-spacing: -0.01em; }
+    h2 { font-size: 1.2rem; margin: 2rem 0 .75rem; }
+    p.summary { font-size: 1.05rem; color: var(--muted); margin: 0 0 1.5rem; }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 1.5rem; }
+    th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { width: 11rem; font-weight: 600; color: var(--muted); font-size: .9rem; }
+    code, pre { background: var(--code-bg); border-radius: 4px; font-size: .9em; }
+    code { padding: .1rem .3rem; }
+    pre { padding: .75rem; overflow-x: auto; }
+    pre code { background: none; padding: 0; }
+    ul.tags { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: 0 0 1.5rem; }
+    ul.tags li { font-size: .8rem; border: 1px solid var(--border); border-radius: 999px; padding: .15rem .6rem; color: var(--muted); }
+    footer.site { border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+    footer.site .wrap { padding: 1rem; }
+    .status { font-size: .8rem; border-radius: 4px; padding: .1rem .4rem; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="{{ site.baseurl }}/">{{ site.title }}</a>
+      <nav>
+        <a href="{{ site.baseurl }}/catalog/">{{ site.catalog.name }}</a>
+        <a href="{{ site.baseurl }}/docs/api/">API</a>
+      </nav>
     </div>
-
-    {% if site.forkme_nwo -%}
-      {% assign forkme_url = "https://github.com/" |
-                             append: site.forkme_nwo -%}
-    {% elsif site.github.repository_nwo and site.github.source.branch and site.github.source.path -%}
-      {% assign forkme_url = "https://github.com/" |
-                             append: site.github.repository_nwo |
-                             append: "/edit/" |
-                             append: site.github.source.branch |
-                             append: site.github.source.path |
-                             append: "/" |
-                             append: page.path -%}
-    {% else -%}
-      {% assign forkme_url = "https://github.com/Homebrew/brew" -%}
-    {% endif -%}
-
-    <aside>
-      <a href="{{ forkme_url }}">
-        <img id="forkme" src="https://brew.sh/assets/img/forkme_right_gray_6d6d6d.svg" alt="Fork me on GitHub">
-      </a>
-    </aside>
-    <script>
-      function loadLanguage(lang) {
-        if (lang === {{ page.lang | jsonify }}) {
-          return;
-        } else if (lang === 'en') {
-          window.location.assign('/');
-        } else {
-          window.location.assign('/' + lang);
-        }
-      }
-
-      function loadAnchors() {
-        anchors.options = {
-          placement: 'left',
-          visible: 'hover',
-        };
-        anchors.add('#page > h2, #page > h3, #page > h4, #page > h5, #page > h6');
-      };
-
-      function loadSearch(lang, site) {
-        docsearch(Object.assign(
-          { searchParameters: { facetFilters: ['site:' + site] } },
-          { initialQuery: new URLSearchParams(window.location.search).get('search') },
-          { placeholder: "{% if t.pagecontent.search %}{{ t.pagecontent.search }}{% else %}Search{% endif %} {% if page.search_name %}{{ page.search_name }}{% else %}Homebrew{% endif %}" },
-          {{ layout.algolia | jsonify }}
-        ));
-      };
-
-      async function setupCopyables() {
-        if (navigator.clipboard) {
-          for (const element of document.getElementsByClassName('copyable')) {
-            let text = element.innerText.trim();
-            if (text.startsWith('$')) {
-              text = text.slice(1).trimStart();
-            }
-
-
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = '⧉';
-            button.setAttribute('aria-label', 'Copy to clipboard');
-            button.onclick = () => {
-              navigator.clipboard.writeText(text);
-              button.textContent = '✓';
-              setTimeout(() => button.textContent = '⧉', 1000);
-            }
-            element.appendChild(button);
-          }
-        }
-      }
-
-      window.addEventListener("DOMContentLoaded", function() {
-        setupCopyables();
-      });
-    </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/5.0.0/anchor.min.js" 
-            integrity="sha512-byAcNWVEzFfu+tZItctr+WIMUJvpzT2kokkqcBq+VsrM3OrC5Aj9E2gh+hHpU0XNA3wDmX4sDbV5/nkhvTrj4w==" 
-            crossorigin="anonymous" 
-            referrerpolicy="no-referrer"
-            onload="loadAnchors()"
-            async></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/docsearch-js/3.9.0/umd/index.min.js" 
-            integrity="sha512-GQvKUarIhGPpbful5R03aNwrhDKd/b+KdasOD9Uq0SFTZHJV14rly+Uss2pKazgeZz+G3JQ0wk1ximS6crma/w==" 
-            crossorigin="anonymous" 
-            referrerpolicy="no-referrer"
-            onload="loadSearch('{{ page.lang }}', '{{ page.search_site }}')"
-            async></script>
-  </body>
+  </header>
+  <main class="wrap">
+    {{ content }}
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      Generated {{ "now" | date: "%F %R" }} UTC &middot;
+      <a href="{{ site.baseurl }}/api/catalog.json">catalog.json</a>
+    </div>
+  </footer>
+</body>
 </html>

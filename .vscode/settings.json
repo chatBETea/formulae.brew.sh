@@ -1,8 +1,6 @@
 {
-  "[json]": {
-    "editor.formatOnSave": false
-  },
-  "[html]": {
-    "editor.formatOnSave": false
-  }
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "[ruby]": { "editor.tabSize": 2 },
+  "[yaml]": { "editor.tabSize": 2 }
 }

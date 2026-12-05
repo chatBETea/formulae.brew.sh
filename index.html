@@ -1,10 +1,23 @@
 ---
+title: Home
 layout: default
+permalink: /
 ---
-<p><a href="{{ site.baseurl }}/">Homebrew Formulae</a> helps you find Homebrew formulae and casks: the package definitions Homebrew uses to install command-line tools, libraries, services, applications, fonts and plugins across macOS, Linux and WSL. For more information on installing and using Homebrew see <a href="https://brew.sh">the Homebrew homepage</a>.</p>
+<h1>{{ site.title }}</h1>
+<p class="summary">{{ site.description }}</p>
 
-<h2><a href="{{ site.baseurl }}/formula/">Browse all formulae</a></h2>
-<h2><a href="{{ site.baseurl }}/cask/">Browse all casks</a> or
-    <a href="{{ site.baseurl }}/cask-font/">cask&nbsp;fonts</a></h2>
-<h2><a href="{{ site.baseurl }}/analytics/">Analytics data</a></h2>
-<h2><a href="{{ site.baseurl }}/docs/api/">JSON API documentation</a></h2>
+<p>
+  This site is generated from a single source of truth in <code>catalog-source/</code>.
+  Nothing under <code>_data/</code>, <code>catalog/</code> or <code>api/</code> is
+  committed &mdash; it is all derived on every build, so the catalog and the API can
+  never drift from the source.
+</p>
+
+<h2>Browse</h2>
+<ul>
+  <li><a href="{{ site.baseurl }}/catalog/">{{ site.catalog.name }}</a> &mdash; all items</li>
+  <li><a href="{{ site.baseurl }}/docs/api/">JSON API documentation</a></li>
+</ul>
+
+<h2>Quick start</h2>
+<pre><code>curl {{ site.url }}{{ site.baseurl }}/api/catalog.json</code></pre>

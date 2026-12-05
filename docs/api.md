@@ -1,124 +1,55 @@
 ---
+title: JSON API
 layout: page
 permalink: /docs/api/
-redirect_from:
-  - /api/
-  - /docs/
 ---
 # JSON API Documentation
 
-## Metadata
+Every item in the catalog is published as JSON alongside the HTML pages. The
+JSON is generated from the same records that render the pages, so the two can
+never disagree.
 
-### List metadata for all {{ site.taps.core.name }} formulae or {{ site.taps.cask.name }} casks
-
-List the `brew info --json` output for all current {{ site.taps.core.fullname }} formulae or {{ site.taps.cask.fullname }} casks.
+## List all catalog items
 
 ```console
-curl https://formulae.brew.sh/api/formula.json
-curl https://formulae.brew.sh/api/cask.json
+curl {{ site.url }}{{ site.baseurl }}/api/catalog.json
 ```
 
-**[Response](https://formulae.brew.sh/api/formula.json):**
+Returns an array of every item record.
 
-{% include api-samples/formula.md %}
-
-### Get formula metadata for a {{ site.taps.core.name }} formula
-
-Get the `brew info --json --formula <formula>` output for a single, current {{ site.taps.core.fullname }} formula with extra keys containing analytics data and generation date.
+## Get a single catalog item
 
 ```console
-curl https://formulae.brew.sh/api/formula/${FORMULA}.json
+curl {{ site.url }}{{ site.baseurl }}/api/catalog/${ITEM}.json
 ```
 
 **Variables:**
 
-- `${FORMULA}`: the name of the formula, e.g. `wget`
+- `${ITEM}`: the item slug, e.g. `brand-system`
 
-**[Response](https://formulae.brew.sh/api/formula/wget.json):**
+## Record shape
 
-{% include api-samples/formula_wget.md %}
+| Key | Type | Notes |
+| --- | --- | --- |
+| `slug` | string | URL-safe identifier, derived from `name` |
+| `name` | string | Source name as authored |
+| `title` | string | Display title |
+| `summary` | string | One-paragraph description |
+| `fields` | object | Free-form; rendered per `catalog.fields` in `_config.yml` |
+| `tags` | array | Free-form labels |
+| `links` | array | `{ title, url }` pairs |
+| `metrics` | object | One key per interval in `catalog.metrics.intervals` |
+| `generated_date` | string | UTC date the record was generated |
 
-### Get cask metadata for a {{ site.taps.cask.name }} cask
+## Signed responses
 
-Get the `brew info --json=v2 --cask <cask>` JSON output for a single, current {{ site.taps.cask.fullname }} cask with extra keys containing analytics data and generation date.
-
-```console
-curl https://formulae.brew.sh/api/cask/${CASK}.json
-```
-
-**Variables:**
-
-- `${CASK}`: the name of the cask, e.g. `docker-desktop`
-
-**[Response](https://formulae.brew.sh/api/cask/docker-desktop.json):**
-
-{% include api-samples/cask_docker_desktop.md %}
-
-## Analytics
-
-### List one category of analytics events
-
-List all analytics events for a specified category over a number of days, ordered by event frequency count. This is the data source for `brew info --analytics`.
+When a signing key is configured, each aggregate JSON file is published with a
+detached-payload JWS signature alongside it:
 
 ```console
-curl https://formulae.brew.sh/api/analytics/${CATEGORY}/${DAYS}.json
+curl {{ site.url }}{{ site.baseurl }}/api/catalog.jws.json
 ```
 
-**Variables:**
-
-- `${CATEGORY}`: the analytics event category, i.e.
-  - `install`: the installation of all formulae
-  - `install-on-request`: the requested installation of all formulae (i.e. not as a dependency of other formulae)
-  - `build-error`: the installation failure of all formulae
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/install/30d.json):**
-
-{% include api-samples/analytics_install_30d.md %}
-
-### List analytics events for all {{ site.taps.core.name }} formulae
-
-List all the {{ site.taps.core.fullname }} formulae's analytics events for a specified category over a number of days, grouped by formula name. This is the data source for `brew info --analytics --formula <formula>`.
-
-```console
-curl https://formulae.brew.sh/api/analytics/${CATEGORY}/homebrew-core/${DAYS}.json
-```
-
-**Variables:**
-
-- `${CATEGORY}`: the analytics event category, i.e.
-  - `install`: the installation of all {{ site.taps.core.repository }} formulae
-  - `install-on-request`: the requested installation of all {{ site.taps.core.repository }} formulae (i.e. not as a dependency of other formulae)
-  - `build-error`: the installation failure of all {{ site.taps.core.repository }} formulae
-    - only `${DAYS}: 30d` (30 days) is available
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/install/homebrew-core/30d.json):**
-
-{% include api-samples/analytics_install_homebrew_core_30d.md %}
-
-### List analytics events for all {{ site.taps.cask.name }} casks
-
-List all the {{ site.taps.cask.fullname }} cask's analytics events for the `cask-install` category over a number of days, grouped by cask token.
-This is the data source for `brew info --analytics --cask <cask>`.
-
-```console
-curl https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/${DAYS}.json
-```
-
-**Variables:**
-
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/30d.json):**
-
-{% include api-samples/analytics_cask_install_homebrew_cask_30d.md %}
+The payload is carried raw rather than base64-encoded (RFC 7797, `"b64": false`),
+so it compresses well over the wire. The `kid` header identifies which key signed
+the response, which is what makes key rotation possible without breaking clients.

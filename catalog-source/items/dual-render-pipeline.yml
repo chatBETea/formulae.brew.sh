@@ -1,0 +1,19 @@
+# PLACEHOLDER ITEM — replace catalog-source/items/ with your real catalog.
+name: dual-render-pipeline
+title: Dual Render Pipeline
+summary: >-
+  One JSON source of truth rendered to both a dark on-screen artifact and a
+  print-ready light version, packaged for delivery.
+fields:
+  category: Production
+  status: active
+  owner: Studio
+  engagement: Per deliverable
+  updated: "2026-12-01"
+tags:
+  - automation
+  - rendering
+  - delivery
+links:
+  - title: Pipeline overview
+    url: https://example.com/dual-render

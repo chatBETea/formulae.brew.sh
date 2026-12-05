@@ -1,0 +1,53 @@
+---
+layout: base
+---
+{%- assign item = site.data.catalog[page.slug] -%}
+<h1>{{ item.title }}</h1>
+<p class="summary">{{ item.summary }}</p>
+
+{%- if item.tags and item.tags != empty -%}
+<ul class="tags">
+  {%- for tag in item.tags -%}<li>{{ tag }}</li>{%- endfor -%}
+</ul>
+{%- endif -%}
+
+<table>
+  {%- comment -%}
+    Fields are driven entirely by `catalog.fields` in _config.yml. Add an entry
+    there and it renders here for every item, with no template change.
+  {%- endcomment -%}
+  {%- for field in site.catalog.fields -%}
+    {%- assign value = item.fields[field.key] -%}
+    {%- if value -%}
+    <tr>
+      <th>{{ field.name }}</th>
+      <td>
+        {{ value }}
+        {%- if field.key == "status" -%}
+          {%- assign reason = site.catalog.statuses[value] -%}
+          {%- if reason %} <span class="status">This item {{ reason }}.</span>{% endif -%}
+        {%- endif -%}
+      </td>
+    </tr>
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for interval in site.catalog.metrics.intervals -%}
+  <tr>
+    <th>Views ({{ interval.name }})</th>
+    <td>{{ item.metrics[interval.path] }}</td>
+  </tr>
+  {%- endfor -%}
+</table>
+
+{%- if item.links and item.links != empty -%}
+<h2>Links</h2>
+<ul>
+  {%- for link in item.links -%}
+  <li><a href="{{ link.url }}">{{ link.title }}</a></li>
+  {%- endfor -%}
+</ul>
+{%- endif -%}
+
+<h2>API</h2>
+<pre><code>curl {{ site.url }}{{ site.baseurl }}/api/catalog/{{ item.slug }}.json</code></pre>
+<p><a href="{{ site.baseurl }}/api/catalog/{{ item.slug }}.json">View this item as JSON</a></p>

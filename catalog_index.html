@@ -1,0 +1,22 @@
+---
+title: Catalog
+layout: default
+permalink: /catalog/
+---
+<h1>{{ site.catalog.name }}</h1>
+<p class="summary">
+  Every item in this catalog, generated from <code>catalog-source/</code> on each build.
+</p>
+
+<h2><a href="{{ site.baseurl }}/api/catalog.json"><code>/api/catalog.json</code> (JSON API)</a></h2>
+
+<table>
+  <tr><th style="width:auto">Item</th><th style="width:auto">Summary</th><th style="width:auto">Status</th></tr>
+  {%- assign items = site.data.catalog | sort -%}
+  {%- for entry in items -%}
+  {%- assign item = entry[1] -%}
+  <tr>
+    {%- include catalog_row.html item=item -%}
+  </tr>
+  {%- endfor -%}
+</table>

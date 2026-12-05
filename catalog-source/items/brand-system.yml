@@ -1,0 +1,22 @@
+# PLACEHOLDER ITEM — replace catalog-source/items/ with your real catalog.
+# Only `name`, `title`, `summary` and `fields.status` are required.
+name: brand-system
+title: Brand System
+summary: >-
+  Identity, type scale, colour tokens and the component rules that keep every
+  downstream deliverable consistent.
+fields:
+  category: Foundation
+  status: active
+  owner: Design
+  engagement: 4-6 weeks
+  updated: "2026-11-18"
+tags:
+  - identity
+  - design-system
+  - tokens
+links:
+  - title: Token reference
+    url: https://example.com/tokens
+  - title: Component library
+    url: https://example.com/components
