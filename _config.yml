@@ -1,11 +1,11 @@
 # Site-wide configuration.
 #
 # Everything that varies between catalogs lives here as DATA, not in templates.
-# Adding a field or a metrics interval below makes it appear on every item page
-# and in the JSON API without editing a single template.
+# Adding a field or an allowed value below changes rendering AND validation
+# without touching a single template.
 
-title: BCN Catalog
-description: A browsable catalog and JSON API, generated from catalog-source/.
+title: BCN Service Offerings
+description: What BCN sells, as a browsable catalog and a machine-readable API.
 url: ""
 baseurl: ""
 
@@ -27,34 +27,46 @@ plugins:
 permalink: :title
 
 catalog:
-  # Human name for the collection, used in page copy.
-  name: Catalog
-  # Fields rendered on each item page and emitted in the API, in this order.
+  name: Service Offerings
+  noun: offering
+
+  # Fields rendered on each offering page and emitted in the API, in this order.
   # `key` must match a key under `fields:` in a catalog-source item.
+  #
+  # `internal: true` marks a field that must never reach a public build. The
+  # generator strips those keys entirely under --public-only; it does not merely
+  # hide them in the template, because the JSON API ships in the same _site.
   fields:
-    - key: category
-      name: Category
+    - key: practice
+      name: Practice
+    - key: engagement_model
+      name: Engagement
+    - key: duration
+      name: Typical duration
     - key: status
       name: Status
+    - key: price_basis
+      name: Pricing
+      internal: true
     - key: owner
-      name: Owner
-    - key: engagement
-      name: Engagement
-    - key: updated
-      name: Last updated
+      name: Internal owner
+      internal: true
+    - key: visibility
+      name: Visibility
+      internal: true
 
-  # Rolling windows for the volatile metrics source. Add "365d" here and the
-  # generator and templates both pick it up.
-  metrics:
-    intervals:
-      - name: 30 days
-        path: 30d
-      - name: 90 days
-        path: 90d
-
-  # Allowed values for an item's `status`. The generator REJECTS any item with a
-  # status outside this list, so typos cannot reach the published catalog.
+  # Allowed values. The generator REJECTS any offering outside these lists, so a
+  # typo cannot reach a proposal or a published page.
   statuses:
     active: "is actively offered"
     draft: "is not yet released"
     retired: "is no longer offered"
+
+  visibilities:
+    public: "may appear in a public build"
+    internal: "never leaves an internal build"
+
+  engagement_models:
+    fixed-fee: "a fixed fee against an agreed scope"
+    retainer: "a recurring monthly retainer"
+    time-and-materials: "billed against time and materials"

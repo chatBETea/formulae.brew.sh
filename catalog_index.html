@@ -1,17 +1,23 @@
 ---
-title: Catalog
+title: Service Offerings
 layout: default
 permalink: /catalog/
 ---
 <h1>{{ site.catalog.name }}</h1>
 <p class="summary">
-  Every item in this catalog, generated from <code>catalog-source/</code> on each build.
+  Everything BCN sells, generated from <code>catalog-source/</code> on each build.
+  Every offering states what is included and what is not.
 </p>
 
 <h2><a href="{{ site.baseurl }}/api/catalog.json"><code>/api/catalog.json</code> (JSON API)</a></h2>
 
 <table>
-  <tr><th style="width:auto">Item</th><th style="width:auto">Summary</th><th style="width:auto">Status</th></tr>
+  <tr>
+    <th style="width:auto">Offering</th>
+    <th style="width:auto">Practice</th>
+    <th style="width:auto">Engagement</th>
+    <th style="width:auto">Status</th>
+  </tr>
   {%- assign items = site.data.catalog | sort -%}
   {%- for entry in items -%}
   {%- assign item = entry[1] -%}

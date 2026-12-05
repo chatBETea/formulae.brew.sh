@@ -12,4 +12,3 @@ vendor/
 _data/
 catalog/
 api/catalog/
-api/*.jws.json

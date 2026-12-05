@@ -5,6 +5,11 @@ layout: base
 <h1>{{ item.title }}</h1>
 <p class="summary">{{ item.summary }}</p>
 
+{%- if item.problem -%}
+<h2>The problem it solves</h2>
+<p>{{ item.problem }}</p>
+{%- endif -%}
+
 {%- if item.tags and item.tags != empty -%}
 <ul class="tags">
   {%- for tag in item.tags -%}<li>{{ tag }}</li>{%- endfor -%}
@@ -13,41 +18,73 @@ layout: base
 
 <table>
   {%- comment -%}
-    Fields are driven entirely by `catalog.fields` in _config.yml. Add an entry
-    there and it renders here for every item, with no template change.
+    Fields are driven entirely by `catalog.fields` in _config.yml. A field marked
+    `internal: true` there is stripped from the data by the generator in a public
+    build, so it simply has no value to render here.
   {%- endcomment -%}
   {%- for field in site.catalog.fields -%}
     {%- assign value = item.fields[field.key] -%}
     {%- if value -%}
     <tr>
-      <th>{{ field.name }}</th>
+      <th>{{ field.name }}{% if field.internal %} <span class="int">internal</span>{% endif %}</th>
       <td>
         {{ value }}
         {%- if field.key == "status" -%}
           {%- assign reason = site.catalog.statuses[value] -%}
-          {%- if reason %} <span class="status">This item {{ reason }}.</span>{% endif -%}
+          {%- if reason %} <span class="status">This {{ site.catalog.noun }} {{ reason }}.</span>{% endif -%}
+        {%- endif -%}
+        {%- if field.key == "engagement_model" -%}
+          {%- assign basis = site.catalog.engagement_models[value] -%}
+          {%- if basis %} <span class="status">Billed as {{ basis }}.</span>{% endif -%}
         {%- endif -%}
       </td>
     </tr>
     {%- endif -%}
   {%- endfor -%}
-  {%- for interval in site.catalog.metrics.intervals -%}
-  <tr>
-    <th>Views ({{ interval.name }})</th>
-    <td>{{ item.metrics[interval.path] }}</td>
-  </tr>
-  {%- endfor -%}
 </table>
+
+<div class="scope">
+  <section>
+    <h2>What's included</h2>
+    <ul class="in">
+      {%- for d in item.deliverables -%}<li>{{ d }}</li>{%- endfor -%}
+    </ul>
+  </section>
+  <section>
+    <h2>What's not included</h2>
+    <ul class="out">
+      {%- for e in item.exclusions -%}<li>{{ e }}</li>{%- endfor -%}
+    </ul>
+  </section>
+</div>
+
+{%- if item.prerequisites and item.prerequisites != empty -%}
+<h2>Prerequisites</h2>
+<ul>
+  {%- for p in item.prerequisites -%}
+  {%- assign dep = site.data.catalog[p] -%}
+  <li>{%- if dep -%}<a href="{{ site.baseurl }}/catalog/{{ p }}/">{{ dep.title }}</a>{%- else -%}{{ p }}{%- endif -%}</li>
+  {%- endfor -%}
+</ul>
+{%- endif -%}
+
+{%- if item.related and item.related != empty -%}
+<h2>Related offerings</h2>
+<ul>
+  {%- for r in item.related -%}
+  {%- assign rel = site.data.catalog[r] -%}
+  <li>{%- if rel -%}<a href="{{ site.baseurl }}/catalog/{{ r }}/">{{ rel.title }}</a>{%- else -%}{{ r }}{%- endif -%}</li>
+  {%- endfor -%}
+</ul>
+{%- endif -%}
 
 {%- if item.links and item.links != empty -%}
 <h2>Links</h2>
 <ul>
-  {%- for link in item.links -%}
-  <li><a href="{{ link.url }}">{{ link.title }}</a></li>
-  {%- endfor -%}
+  {%- for link in item.links -%}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{%- endfor -%}
 </ul>
 {%- endif -%}
 
 <h2>API</h2>
 <pre><code>curl {{ site.url }}{{ site.baseurl }}/api/catalog/{{ item.slug }}.json</code></pre>
-<p><a href="{{ site.baseurl }}/api/catalog/{{ item.slug }}.json">View this item as JSON</a></p>
+<p><a href="{{ site.baseurl }}/api/catalog/{{ item.slug }}.json">View this {{ site.catalog.noun }} as JSON</a></p>

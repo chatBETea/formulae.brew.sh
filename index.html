@@ -9,13 +9,18 @@ permalink: /
 <p>
   This site is generated from a single source of truth in <code>catalog-source/</code>.
   Nothing under <code>_data/</code>, <code>catalog/</code> or <code>api/</code> is
-  committed &mdash; it is all derived on every build, so the catalog and the API can
-  never drift from the source.
+  committed &mdash; it is all derived on every build, so the catalog, the pages and
+  the API can never drift apart.
+</p>
+
+<p>
+  Every offering must state both what it includes and what it excludes before it
+  will build, so anything published here is ready to quote from.
 </p>
 
 <h2>Browse</h2>
 <ul>
-  <li><a href="{{ site.baseurl }}/catalog/">{{ site.catalog.name }}</a> &mdash; all items</li>
+  <li><a href="{{ site.baseurl }}/catalog/">{{ site.catalog.name }}</a> &mdash; all offerings</li>
   <li><a href="{{ site.baseurl }}/docs/api/">JSON API documentation</a></li>
 </ul>
 

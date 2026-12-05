@@ -1,19 +1,21 @@
-# Build and publish the catalog site + JSON API.
+# Build and publish the offerings catalog.
 #
-# Structure is inherited from Homebrew/formulae.brew.sh, with the fork-hostile
-# parts removed:
-#   - no `startsWith(github.repository, 'Homebrew/')` owner gates, so this runs
-#     in any fork that enables Actions
-#   - signing is skipped rather than failed when no key is configured
-#   - no portable-ruby pin, so the runner's own Ruby is used
+# Deliberately smaller than upstream formulae.brew.sh, which this was re-based
+# from. Upstream fans out across five parallel generators on a 15-minute cron
+# because it publishes ~10,000 items it does not control. This catalog holds a
+# few dozen offerings that change when a person decides they change, so the
+# scale machinery is pure overhead and has been removed:
 #
-# Patterns deliberately kept:
-#   - fan-out generation -> artifact handoff -> single assembling build job
-#   - content-addressed cache key for the volatile source
-#   - cache-with-fallback for data that may be stale (metrics)
-#   - fail-closed for data that must not be stale (the catalog itself)
-#   - validate the built site BEFORE deploying
-#   - one self-healing deploy issue instead of per-run alert spam
+#   - no cron: the catalog changes on push, so it builds on push
+#   - no fan-out: one source, one generator
+#   - no cache-with-fallback: nothing here is volatile
+#   - no JWS signing: no client is verifying signatures
+#   - no deploy-failure issue bot: that earns its keep on an unattended cron,
+#     not on a build attached to a push someone just made
+#
+# Kept, because they earn their keep at any size: generate-don't-commit,
+# fail-closed validation of the source, and validating the built site before it
+# is allowed to deploy.
 name: Catalog
 
 on:
@@ -21,9 +23,6 @@ on:
     branches:
       - main
   pull_request:
-  schedule:
-    # Daily, off the hour and outside peak Actions contention.
-    - cron: "17 7 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -37,113 +36,8 @@ defaults:
 permissions: {}
 
 jobs:
-  # ---------------------------------------------------------------------------
-  # Authoritative source. FAILS CLOSED: a malformed catalog must never publish.
-  # ---------------------------------------------------------------------------
-  generate-catalog:
-    name: Generate catalog data
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Generate catalog data, pages and API stubs
-        run: ./script/generate-catalog-api.rb
-
-      - name: Archive data
-        run: tar czf data-catalog.tar.gz _data/catalog catalog api/catalog
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: data-catalog
-          path: data-catalog.tar.gz
-          retention-days: 1
-
-  # ---------------------------------------------------------------------------
-  # Volatile source. DEGRADES GRACEFULLY: stale view counts are harmless, so a
-  # fetch failure falls back to cache rather than blocking the whole publish.
-  #
-  # Replace the fetch step with your real metrics source (an analytics API, a
-  # warehouse query). The surrounding cache-and-fallback logic is the point.
-  # ---------------------------------------------------------------------------
-  generate-metrics:
-    name: Generate metrics data
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Resolve metrics cache key
-        id: key
-        # Committed metrics tree plus the config that defines the intervals, so
-        # unrelated commits still hit the cache.
-        run: |
-          tree="$(git rev-parse "HEAD:catalog-source/metrics")"
-          cfg="$(sha256sum _config.yml | cut -c1-12)"
-          echo "key=metrics-${cfg}-${tree}" >> "$GITHUB_OUTPUT"
-
-      - name: Restore metrics cache
-        id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: catalog-source/metrics
-          key: ${{ steps.key.outputs.key }}
-          restore-keys: metrics-
-
-      - name: Refresh metrics
-        id: refresh
-        if: steps.cache.outputs.cache-hit != 'true'
-        env:
-          CACHE_MATCHED_KEY: ${{ steps.cache.outputs.cache-matched-key }}
-        run: |
-          backup="$(mktemp -d)"
-          cp -R catalog-source/metrics "${backup}/metrics" 2>/dev/null || true
-
-          # >>> Replace this block with the real fetch. <<<
-          # Exit non-zero on failure to exercise the fallback below.
-          if [[ -d catalog-source/metrics ]] && \
-             compgen -G "catalog-source/metrics/*.json" > /dev/null; then
-            echo "fresh=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if [[ -z "${CACHE_MATCHED_KEY}" ]]; then
-            echo "::error title=Metrics unavailable::No cached metrics to fall back on."
-            exit 1
-          fi
-
-          rm -rf catalog-source/metrics
-          mv "${backup}/metrics" catalog-source/metrics
-          echo "::notice title=Metrics fallback::Restored cached metrics after refresh failure."
-
-      - name: Save metrics cache
-        # Only cache FRESH data, so a fallback is never pinned as the new truth.
-        if: steps.refresh.outputs.fresh == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: catalog-source/metrics
-          key: ${{ steps.key.outputs.key }}
-
-      - name: Archive data
-        run: tar czf data-metrics.tar.gz catalog-source/metrics
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: data-metrics
-          path: data-metrics.tar.gz
-          retention-days: 1
-
   build:
     name: Build site
-    needs: [generate-catalog, generate-metrics]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -153,16 +47,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-
-      - name: Move artifacts into place
-        run: |
-          tar xf data-metrics/data-metrics.tar.gz
-          tar xf data-catalog/data-catalog.tar.gz
-
-      # `gem install` without --user-install cannot write to the system gem dir on
-      # the runner, and the user gem bin is not on PATH by default -- which is
-      # exactly how this step failed the first time.
+      # `gem install` cannot write to the system gem dir on the runner, and the
+      # user gem bin is not on PATH by default.
       - name: Put user gem binaries on PATH
         run: ruby -e 'puts "#{Gem.user_dir}/bin"' >> "$GITHUB_PATH"
 
@@ -173,8 +59,14 @@ jobs:
           bundle config set --local without test
           bundle install --jobs 4 --retry 3
 
-      # Regenerate so metrics restored from cache are folded into the records.
-      - name: Regenerate with metrics
+      # Fails closed: an offering missing its deliverables or exclusions, or
+      # carrying a status, visibility or engagement model outside the allowed
+      # lists, stops the build rather than reaching a page or a proposal.
+      #
+      # This is an INTERNAL build and includes internal-only offerings and
+      # fields. Before publishing anywhere public, switch this to
+      # `--public-only` and confirm what the built API actually contains.
+      - name: Generate catalog
         run: ./script/generate-catalog-api.rb
 
       - name: Build site
@@ -182,14 +74,6 @@ jobs:
 
       - name: Validate build
         run: ./script/validate-build.rb
-
-      - name: Sign API
-        # No-ops cleanly when the secret is absent, which is the case for every
-        # fork and every pull request from one.
-        env:
-          JWS_SIGNING_KEY_ID: bcn-1
-          JWS_SIGNING_KEY: ${{ secrets.JWS_SIGNING_KEY }}
-        run: bundle exec script/sign-json.rb
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
 
@@ -209,49 +93,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
-
-  # ---------------------------------------------------------------------------
-  # One issue that opens on failure, stays updated, and closes itself on
-  # recovery. Written with `gh api` so it pulls in no third-party action.
-  # ---------------------------------------------------------------------------
-  deploy-issue:
-    name: Open/close deploy issue
-    needs: [generate-catalog, generate-metrics, build, deploy]
-    if: always() && github.ref_name == 'main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TITLE: "Catalog deployment failed"
-      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-    steps:
-      - name: Reconcile deploy issue
-        run: |
-          existing="$(gh api "repos/${REPO}/issues?state=open&labels=deploy-failure" \
-            --jq "[.[] | select(.title == env.TITLE)] | first | .number // empty")"
-
-          if [[ "${FAILED}" == "true" ]]; then
-            if [[ -n "${existing}" ]]; then
-              gh api -X POST "repos/${REPO}/issues/${existing}/comments" \
-                -f body="Still failing: ${RUN_URL}" >/dev/null
-              echo "Updated issue #${existing}."
-            else
-              gh api -X POST "repos/${REPO}/issues" \
-                -f title="${TITLE}" \
-                -f body="The most recent catalog deployment failed: ${RUN_URL}" \
-                -f "labels[]=deploy-failure" >/dev/null
-              echo "Opened a new deploy-failure issue."
-            fi
-          elif [[ -n "${existing}" ]]; then
-            gh api -X POST "repos/${REPO}/issues/${existing}/comments" \
-              -f body="Deployment succeeded: ${RUN_URL}. Closing." >/dev/null
-            gh api -X PATCH "repos/${REPO}/issues/${existing}" \
-              -f state=closed -f state_reason=completed >/dev/null
-            echo "Closed issue #${existing}."
-          else
-            echo "Deployment succeeded; nothing to reconcile."
-          fi
