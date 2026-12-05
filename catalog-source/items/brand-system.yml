@@ -1,0 +1,34 @@
+# EXAMPLE — replace with a real BCN offering. The shape is the point, not the content.
+name: brand-system
+title: Brand System
+summary: >-
+  Identity, type scale, colour tokens and the component rules that keep every
+  downstream deliverable consistent.
+problem: >-
+  Work ships looking like it came from four different studios, and every new
+  deliverable restarts the same argument about type and colour.
+fields:
+  practice: Design
+  engagement_model: fixed-fee
+  duration: 4-6 weeks
+  status: active
+  visibility: public
+  price_basis: Fixed fee by scope tier
+  owner: Design
+deliverables:
+  - Colour tokens defined across light and dark
+  - Type scale with weights and spacing rules
+  - Component library with usage guidelines
+  - Handover session and written rationale
+exclusions:
+  - Implementation in client codebases
+  - Ongoing maintenance after handover
+  - Naming, positioning or messaging work
+prerequisites:
+  - discovery-workshop
+related:
+  - dual-render-pipeline
+tags: [identity, design-system, tokens]
+links:
+  - title: Example token reference
+    url: https://example.com/tokens

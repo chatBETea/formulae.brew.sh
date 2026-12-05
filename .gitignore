@@ -1,21 +1,14 @@
 .DS_Store
 .bundle/
-_site/
-bin/
-!bin/
-!bin/jekyll
-vendor/
+.jekyll-cache/
 .jekyll-metadata
 .sass-cache/
+_site/
+vendor/
+
+# Everything below is GENERATED on every build from catalog-source/.
+# Never commit it: the source of truth is catalog-source/, and committing
+# derived data is how a catalog and its API start to disagree.
 _data/
-_includes/api-samples/
-api/*_tap_migrations.json
-api/analytics/
-api/cask/
-api/formula/
-api/internal/
-docs/_includes/api-samples/
-docs/tmp/
-docs/Gemfile.lock
-cask/
-formula/
+catalog/
+api/catalog/

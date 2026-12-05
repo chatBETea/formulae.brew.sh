@@ -1,0 +1,29 @@
+# EXAMPLE — replace with a real BCN offering.
+name: dual-render-pipeline
+title: Dual Render Pipeline
+summary: >-
+  One JSON source of truth rendered to both a dark on-screen artifact and a
+  print-ready light version, packaged for delivery.
+problem: >-
+  The same content gets rebuilt by hand for screen and for print, and the two
+  drift apart the moment anything changes.
+fields:
+  practice: Production
+  engagement_model: retainer
+  duration: Ongoing, per deliverable
+  status: active
+  visibility: public
+  price_basis: Monthly retainer by deliverable volume
+  owner: Studio
+deliverables:
+  - Source schema for the deliverable type
+  - Screen and print renderers from one source
+  - Packaging and naming conventions
+exclusions:
+  - Writing the content itself
+  - Physical printing and fulfilment
+prerequisites:
+  - brand-system
+related: []
+tags: [automation, rendering, delivery]
+links: []

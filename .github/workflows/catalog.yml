@@ -1,0 +1,95 @@
+# Build and publish the offerings catalog.
+#
+# Deliberately smaller than upstream formulae.brew.sh, which this was re-based
+# from. Upstream fans out across five parallel generators on a 15-minute cron
+# because it publishes ~10,000 items it does not control. This catalog holds a
+# few dozen offerings that change when a person decides they change, so the
+# scale machinery is pure overhead and has been removed:
+#
+#   - no cron: the catalog changes on push, so it builds on push
+#   - no fan-out: one source, one generator
+#   - no cache-with-fallback: nothing here is volatile
+#   - no JWS signing: no client is verifying signatures
+#   - no deploy-failure issue bot: that earns its keep on an unattended cron,
+#     not on a build attached to a push someone just made
+#
+# Kept, because they earn their keep at any size: generate-don't-commit,
+# fail-closed validation of the source, and validating the built site before it
+# is allowed to deploy.
+name: Catalog
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: catalog-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `gem install` cannot write to the system gem dir on the runner, and the
+      # user gem bin is not on PATH by default.
+      - name: Put user gem binaries on PATH
+        run: ruby -e 'puts "#{Gem.user_dir}/bin"' >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: |
+          gem install --user-install bundler --no-document
+          bundle config set --local path vendor/bundle
+          bundle config set --local without test
+          bundle install --jobs 4 --retry 3
+
+      # Fails closed: an offering missing its deliverables or exclusions, or
+      # carrying a status, visibility or engagement model outside the allowed
+      # lists, stops the build rather than reaching a page or a proposal.
+      #
+      # This is an INTERNAL build and includes internal-only offerings and
+      # fields. Before publishing anywhere public, switch this to
+      # `--public-only` and confirm what the built API actually contains.
+      - name: Generate catalog
+        run: ./script/generate-catalog-api.rb
+
+      - name: Build site
+        run: bundle exec jekyll build
+
+      - name: Validate build
+        run: ./script/validate-build.rb
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    if: github.ref_name == 'main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0

@@ -1,124 +1,66 @@
 ---
+title: JSON API
 layout: page
 permalink: /docs/api/
-redirect_from:
-  - /api/
-  - /docs/
 ---
 # JSON API Documentation
 
-## Metadata
+Every offering is published as JSON alongside the HTML pages, generated from the
+same records, so the two cannot disagree.
 
-### List metadata for all {{ site.taps.core.name }} formulae or {{ site.taps.cask.name }} casks
+The API is the point of this catalog as much as the pages are: it is the
+structured input a proposal or scoping tool reads instead of re-deriving BCN's
+service definitions each time.
 
-List the `brew info --json` output for all current {{ site.taps.core.fullname }} formulae or {{ site.taps.cask.fullname }} casks.
+## List all offerings
 
 ```console
-curl https://formulae.brew.sh/api/formula.json
-curl https://formulae.brew.sh/api/cask.json
+curl {{ site.url }}{{ site.baseurl }}/api/catalog.json
 ```
 
-**[Response](https://formulae.brew.sh/api/formula.json):**
-
-{% include api-samples/formula.md %}
-
-### Get formula metadata for a {{ site.taps.core.name }} formula
-
-Get the `brew info --json --formula <formula>` output for a single, current {{ site.taps.core.fullname }} formula with extra keys containing analytics data and generation date.
+## Get a single offering
 
 ```console
-curl https://formulae.brew.sh/api/formula/${FORMULA}.json
+curl {{ site.url }}{{ site.baseurl }}/api/catalog/${OFFERING}.json
 ```
 
 **Variables:**
 
-- `${FORMULA}`: the name of the formula, e.g. `wget`
+- `${OFFERING}`: the offering slug, e.g. `brand-system`
 
-**[Response](https://formulae.brew.sh/api/formula/wget.json):**
+## Record shape
 
-{% include api-samples/formula_wget.md %}
+| Key | Type | Notes |
+| --- | --- | --- |
+| `slug` | string | URL-safe identifier, derived from `name` |
+| `name` | string | Source name as authored |
+| `title` | string | Display title |
+| `summary` | string | One line a client would recognise |
+| `problem` | string | What the client is stuck on before they buy. Optional |
+| `fields` | object | Rendered per `catalog.fields` in `_config.yml` |
+| `deliverables` | array | Required, non-empty. What is included |
+| `exclusions` | array | Required, non-empty. What is explicitly not included |
+| `prerequisites` | array | Slugs of offerings that must come first |
+| `related` | array | Slugs of related offerings |
+| `tags` | array | Free-form labels |
+| `links` | array | `{ title, url }` pairs |
+| `generated_date` | string | UTC date the record was generated |
 
-### Get cask metadata for a {{ site.taps.cask.name }} cask
+## Public and internal builds
 
-Get the `brew info --json=v2 --cask <cask>` JSON output for a single, current {{ site.taps.cask.fullname }} cask with extra keys containing analytics data and generation date.
+`fields.visibility` controls whether an offering appears in a public build, and
+fields marked `internal: true` in `_config.yml` — currently `price_basis`,
+`owner` and `visibility` itself — are **stripped from the data** in a public
+build rather than merely hidden.
 
-```console
-curl https://formulae.brew.sh/api/cask/${CASK}.json
-```
-
-**Variables:**
-
-- `${CASK}`: the name of the cask, e.g. `docker-desktop`
-
-**[Response](https://formulae.brew.sh/api/cask/docker-desktop.json):**
-
-{% include api-samples/cask_docker_desktop.md %}
-
-## Analytics
-
-### List one category of analytics events
-
-List all analytics events for a specified category over a number of days, ordered by event frequency count. This is the data source for `brew info --analytics`.
-
-```console
-curl https://formulae.brew.sh/api/analytics/${CATEGORY}/${DAYS}.json
-```
-
-**Variables:**
-
-- `${CATEGORY}`: the analytics event category, i.e.
-  - `install`: the installation of all formulae
-  - `install-on-request`: the requested installation of all formulae (i.e. not as a dependency of other formulae)
-  - `build-error`: the installation failure of all formulae
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/install/30d.json):**
-
-{% include api-samples/analytics_install_30d.md %}
-
-### List analytics events for all {{ site.taps.core.name }} formulae
-
-List all the {{ site.taps.core.fullname }} formulae's analytics events for a specified category over a number of days, grouped by formula name. This is the data source for `brew info --analytics --formula <formula>`.
+That distinction matters: the JSON API ships from the same `_site` as the HTML,
+so a field left in the record is public whether or not a template prints it.
 
 ```console
-curl https://formulae.brew.sh/api/analytics/${CATEGORY}/homebrew-core/${DAYS}.json
+./script/generate-catalog-api.rb                # internal: everything
+./script/generate-catalog-api.rb --public-only  # public: filtered and stripped
 ```
 
-**Variables:**
-
-- `${CATEGORY}`: the analytics event category, i.e.
-  - `install`: the installation of all {{ site.taps.core.repository }} formulae
-  - `install-on-request`: the requested installation of all {{ site.taps.core.repository }} formulae (i.e. not as a dependency of other formulae)
-  - `build-error`: the installation failure of all {{ site.taps.core.repository }} formulae
-    - only `${DAYS}: 30d` (30 days) is available
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/install/homebrew-core/30d.json):**
-
-{% include api-samples/analytics_install_homebrew_core_30d.md %}
-
-### List analytics events for all {{ site.taps.cask.name }} casks
-
-List all the {{ site.taps.cask.fullname }} cask's analytics events for the `cask-install` category over a number of days, grouped by cask token.
-This is the data source for `brew info --analytics --cask <cask>`.
-
-```console
-curl https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/${DAYS}.json
-```
-
-**Variables:**
-
-- `${DAYS}`: the number of days of analytics events, i.e.
-  - `30d`: 30 days
-  - `90d`: 90 days
-  - `365d`: 365 days
-
-**[Response](https://formulae.brew.sh/api/analytics/cask-install/homebrew-cask/30d.json):**
-
-{% include api-samples/analytics_cask_install_homebrew_cask_30d.md %}
+This is defence in depth, not a security control. It does nothing about
+`catalog-source/` itself, which lives in the repository — so the repository's
+visibility, not this flag, is what actually protects commercial detail.

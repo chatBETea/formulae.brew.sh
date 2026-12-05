@@ -1,0 +1,30 @@
+# EXAMPLE — replace with a real BCN offering.
+# visibility: internal — demonstrates an offering that never reaches a public build.
+name: discovery-workshop
+title: Discovery Workshop
+summary: >-
+  A scoping engagement that establishes what a client actually needs before a
+  larger piece of work is quoted.
+problem: >-
+  Fixed-fee work gets quoted against assumptions, and the scope only becomes
+  clear once delivery is already under way.
+fields:
+  practice: Strategy
+  engagement_model: fixed-fee
+  duration: 1 week
+  status: active
+  visibility: internal
+  price_basis: Credited against the follow-on engagement
+  owner: Partners
+deliverables:
+  - Half-day workshop with stakeholders
+  - Written findings and recommended scope
+  - Indicative budget range for follow-on work
+exclusions:
+  - Any delivery work arising from the findings
+  - A commitment to the indicative budget
+prerequisites: []
+related:
+  - brand-system
+tags: [scoping, strategy]
+links: []

@@ -1,0 +1,3 @@
+---
+---
+{{ site.data.catalog[page.slug] | jsonify }}

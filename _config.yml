@@ -1,17 +1,23 @@
-title: Homebrew Formulae
-description: Homebrew's package index
-url: https://formulae.brew.sh
+# Site-wide configuration.
+#
+# Everything that varies between catalogs lives here as DATA, not in templates.
+# Adding a field or an allowed value below changes rendering AND validation
+# without touching a single template.
+
+title: BCN Service Offerings
+description: What BCN sells, as a browsable catalog and a machine-readable API.
+url: ""
+baseurl: ""
 
 exclude:
-  - bin
   - script
-  - CNAME
-  - LICENSE.txt
-  - README.md
-  - Gemfile*
+  - catalog-source
   - vendor
-  - docs/.ruby-version
-  - docs/Gemfile*
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - LICENSE.txt
+  - .rubocop.yml
 
 plugins:
   - jekyll-redirect-from
@@ -20,70 +26,47 @@ plugins:
 
 permalink: :title
 
-defaults:
-  - scope:
-      path: ""
-    values:
-      image: https://brew.sh/assets/img/homebrew-256x256.png
-      search_name: Homebrew Formulae
-      search_site: formulae
+catalog:
+  name: Service Offerings
+  noun: offering
 
-taps:
-  core:
-    repository: core
-    name: Homebrew/core
-    fullname: Homebrew/homebrew-core
-    remote: https://github.com/Homebrew/homebrew-core
-  cask:
-    repository: cask
-    name: Homebrew/cask
-    fullname: Homebrew/homebrew-cask
-    remote: https://github.com/Homebrew/homebrew-cask
+  # Fields rendered on each offering page and emitted in the API, in this order.
+  # `key` must match a key under `fields:` in a catalog-source item.
+  #
+  # `internal: true` marks a field that must never reach a public build. The
+  # generator strips those keys entirely under --public-only; it does not merely
+  # hide them in the template, because the JSON API ships in the same _site.
+  fields:
+    - key: practice
+      name: Practice
+    - key: engagement_model
+      name: Engagement
+    - key: duration
+      name: Typical duration
+    - key: status
+      name: Status
+    - key: price_basis
+      name: Pricing
+      internal: true
+    - key: owner
+      name: Internal owner
+      internal: true
+    - key: visibility
+      name: Visibility
+      internal: true
 
-analytics:
-  intervals:
-    - name: 30 days
-      path: 30d
-    - name: 90 days
-      path: 90d
-    - name: 365 days
-      path: 365d
-  categories:
-    formulae:
-      - name: Installs
-        path: install
-      - name: Installs on Request
-        path: install-on-request
-      - name: Build Errors
-        path: build-error
+  # Allowed values. The generator REJECTS any offering outside these lists, so a
+  # typo cannot reach a proposal or a published page.
+  statuses:
+    active: "is actively offered"
+    draft: "is not yet released"
+    retired: "is no longer offered"
 
-# sync with Library/Homebrew/deprecate_disable.rb
-reasons:
-  formula:
-    does_not_build: "does not build"
-    no_license: "has no license"
-    repo_archived: "has an archived upstream repository"
-    repo_removed: "has a removed upstream repository"
-    unmaintained: "is not maintained upstream"
-    unsupported: "is not supported upstream"
-    deprecated_upstream: "is deprecated upstream"
-    versioned_formula: "is a versioned formula"
-    checksum_mismatch: "was built with an initially released source file that had a different checksum than the current one"
-  cask:
-    discontinued: "is discontinued upstream"
-    moved_to_mas: "is now exclusively distributed on the Mac App Store"
-    no_longer_available: "is no longer available upstream"
-    no_longer_meets_criteria: "no longer meets the criteria for acceptable casks"
-    unmaintained: "is not maintained upstream"
-    fails_gatekeeper_check: "does not pass the macOS Gatekeeper check"
-    unreachable: "is no longer reliably reachable upstream"
+  visibilities:
+    public: "may appear in a public build"
+    internal: "never leaves an internal build"
 
-logo: https://brew.sh/assets/img/homebrew.svg
-
-forkme_nwo: Homebrew/formulae.brew.sh
-
-twitter:
-  username: MacHomebrew
-
-facebook:
-  publisher: https://www.facebook.com/machomebrew/
+  engagement_models:
+    fixed-fee: "a fixed fee against an agreed scope"
+    retainer: "a recurring monthly retainer"
+    time-and-materials: "billed against time and materials"
