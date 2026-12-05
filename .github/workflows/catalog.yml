@@ -160,9 +160,17 @@ jobs:
           tar xf data-metrics/data-metrics.tar.gz
           tar xf data-catalog/data-catalog.tar.gz
 
+      # `gem install` without --user-install cannot write to the system gem dir on
+      # the runner, and the user gem bin is not on PATH by default -- which is
+      # exactly how this step failed the first time.
+      - name: Put user gem binaries on PATH
+        run: ruby -e 'puts "#{Gem.user_dir}/bin"' >> "$GITHUB_PATH"
+
       - name: Install dependencies
         run: |
-          gem install bundler --no-document
+          gem install --user-install bundler --no-document
+          bundle config set --local path vendor/bundle
+          bundle config set --local without test
           bundle install --jobs 4 --retry 3
 
       # Regenerate so metrics restored from cache are folded into the records.
